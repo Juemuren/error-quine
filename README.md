@@ -51,11 +51,10 @@ bash find-fix-point.sh
 
 参数：
 
-- `--initial` 初始 Python 代码。默认为 `"  x\n"`
-- `--max-iterations` 迭代步数上限。默认为 `100`
-- `--output` 输出文件路径。默认为 `file.py`
-
-完整帮助信息请运行 `bash find-fix-point.sh --help` 查看。
+- `-i, --initial CODE` 指定初始 Python 源码，默认为 `'print("Hello, World!")'`。可以使用反斜杠进行转义，比如 `\n` 表示换行，`\\` 表示反斜杠。完整的转义规则请参考 `printf '%b'` 的说明
+- `-n, --max-iterations N` 设置迭代上限，默认为 `100`。设为 `N` 会在第 `N+1` 次迭代时报错
+- `-o, --output FILE` 指定输出路径，默认为 `file.py`。已有文件会被覆盖
+- `-v, --verbose` 显示每轮的输出，默认关闭。不包括确认不动点的那一轮
 
 程序示例为：
 
@@ -65,7 +64,12 @@ bash find-fix-point.sh
 [1;35mIndentationError[0m: [35munexpected indent[0m
 ```
 
-上述代码已保存在 [file.example.py](file.example.py) 中。需要复制到 `/tmp/file.py` 后在 `/tmp` 中运行 `python file.py`，才能得到和源代码相同的错误信息。
+上述代码已保存在 [file.example.py](file.example.py) 中。`file.example.py` 需要复制到 `/tmp/file.py` 后运行，才能得到和源代码相同的错误信息：
+
+```sh
+cp file.example.py /tmp/file.py
+python /tmp/file.py
+```
 
 ### 验证结果
 
@@ -77,7 +81,7 @@ bash compare-result.sh
 
 参数：
 
-- 第一个位置参数 `FILE`，为要验证的程序。默认为 `file.py`
+- 第一个位置参数 `FILE` 指定要验证的文件，默认为 `file.py`
 
 结果示例为：
 

@@ -2,9 +2,10 @@
 
 export PYTHON_COLORS=1
 
-initial='  x\n'
+initial='print("Hello, World!")'
 max_iterations=100
 output=file.py
+verbose=0
 
 usage() {
     cat <<HELP
@@ -12,6 +13,7 @@ Usage: bash find-fix-point.sh [options]
   -i, --initial CODE         Initial Python source (default: "${initial}")
   -n, --max-iterations N     Iteration limit from 0 to 2147483647 (default: ${max_iterations})
   -o, --output FILE          File to iterate on and overwrite (default: ${output})
+  -v, --verbose              Show iteration output before convergence
   -h, --help                 Show this help
 HELP
 }
@@ -25,6 +27,7 @@ argument_error() {
 while (( $# )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
+        -v|--verbose) verbose=1; shift ;;
         -i|--initial|-n|--max-iterations|-o|--output)
             (( $# >= 2 )) || argument_error "Missing value for $1."
             case "$1" in
@@ -58,7 +61,7 @@ printf '%b' "$initial" > "$output" || exit 1
 declare -A seen
 i=0
 
-while (( i < max_iterations )); do
+while :; do
     hash=$(sha256sum < "$output") || exit 1
     hash=${hash%% *}
     if [[ ${seen[$hash]+yes} ]]; then
@@ -72,9 +75,15 @@ while (( i < max_iterations )); do
         echo "Fixed point found after $i iterations."
         exit 0
     fi
+    if (( i == max_iterations )); then
+        echo "Maximum iterations reached."
+        exit 1
+    fi
+    if (( verbose )); then
+        printf '%s\n' "--- Iteration $((i + 1)) ---"
+        cat -- "$next" || exit 1
+        printf '\n'
+    fi
     cat -- "$next" > "$output" || exit 1
     ((i++))
 done
-
-echo "Maximum iterations reached."
-exit 1
