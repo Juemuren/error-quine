@@ -51,7 +51,7 @@ bash find-fix-point.sh
 
 参数：
 
-- `-i, --initial CODE` 指定初始 Python 源码，默认为 `'print("Hello, World!")'`。可以使用反斜杠进行转义，比如 `\n` 表示换行，`\\` 表示反斜杠。完整的转义规则请参考 `printf '%b'` 的说明
+- `-i, --initial CODE` 指定初始 Python 代码，默认为 `'print("Hello, World!")'`。代码原样写入，不经过任何转义
 - `-n, --max-iterations N` 设置迭代上限，默认为 `100`。设为 `N` 会在第 `N+1` 次迭代时报错
 - `-o, --output FILE` 指定输出路径，默认为 `file.py`。已有文件会被覆盖
 - `-v, --verbose` 显示每轮的输出，默认关闭。不包括确认不动点的那一轮

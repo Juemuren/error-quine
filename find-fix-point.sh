@@ -56,7 +56,7 @@ fi
 next=$(mktemp -- "$output_dir/.find-fix-point.XXXXXXXX") || exit 1
 trap 'rm -f -- "$next"' EXIT
 
-printf '%b' "$initial" > "$output" || exit 1
+printf '%s' "$initial" > "$output" || exit 1
 
 declare -A seen
 i=0
