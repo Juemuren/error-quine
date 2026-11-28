@@ -12,7 +12,7 @@ $$
 
 Error Quine 是 Quine 的一个特殊子类：程序运行时会出错，并且错误信息就是源代码。
 
-维基百科 <https://esolangs.org/wiki/Error_quine> 里记载了多种语言的 Error Quine 程序，比如 Python 的 Error Quine：
+维基百科 <https://esolangs.org/wiki/Error_quine> 里记载了多种语言的 Error Quine 程序，比如 Python 的 Error Quine（需要把 `file.py` 替换为程序文件名）：
 
 ```python
   File "file.py", line 1
@@ -21,9 +21,9 @@ Error Quine 是 Quine 的一个特殊子类：程序运行时会出错，并且�
 IndentationError: unexpected indent
 ```
 
-不过，由于 Python 的错误信息在一些环境中可能包含 ANSI 控制序列，因此严格意义上，维基百科示例程序的错误信息和源代码并不相同。
+不过，由于 Python 的错误信息在一些环境中可能包含 ANSI 控制序列，因此严格地说，上述示例的错误信息和源代码并不完全相同。
 
-本项目在维基百科示例的基础上更进一步：尝试在源代码中也包含 ANSI 控制序列，做到字节级别的相等。最终的判断标准是下列命令返回 `0`：
+本项目在 Error Quine 的基础上更进一步：尝试在源代码中也包含 ANSI 控制序列，做到字节级别的相等。最终的判断标准是下列命令返回 `0`：
 
 ```sh
 cmp file.py <(python file.py 2>&1)
@@ -41,7 +41,7 @@ cmp file.py <(python file.py 2>&1)
 
 ## 运行
 
-### 生成程序
+### 寻找不动点
 
 运行：
 
@@ -58,11 +58,7 @@ bash find-fix-point.sh
 
 程序示例为：
 
-```python
-  File [35m"/tmp/file.py"[0m, line [35m1[0m
-    File [35m"/tmp/file.py"[0m, line [35m1[0m
-[1;35mIndentationError[0m: [35munexpected indent[0m
-```
+![program](program.png)
 
 上述代码已保存在 [file.example.py](file.example.py) 中。`file.example.py` 需要复制到 `/tmp/file.py` 后运行，才能得到和源代码相同的错误信息：
 
@@ -71,7 +67,7 @@ cp file.example.py /tmp/file.py
 python /tmp/file.py
 ```
 
-### 验证结果
+### 比较结果
 
 运行：
 
@@ -86,3 +82,64 @@ bash compare-result.sh
 结果示例为：
 
 ![result](result.png)
+
+## 结果分析
+
+### 收敛到不动点
+
+大多数程序都可以在迭代过程中收敛到不动点。
+
+比如经典的入门程序：
+
+```python
+print("Hello, World!")
+```
+
+查看如何从初始值迭代到不动点：
+
+```sh
+bash find-fix-point.sh -v -o converge.py \
+  -i 'print("Hello, World!")'
+```
+
+1. 第一次迭代后输出 `Hello, World!`
+2. 第二次迭代把 `Hello, World!` 作为程序运行，不出意外地报错了
+3. 第三次迭代把错误信息作为程序运行，此时输出的错误信息已经和作为程序的错误信息相同了
+
+### 不重复变化
+
+如果程序每次输出都不相同，那么就无法收敛到不动点。
+
+比如下面的程序，每次都会给字符串 `x` 追加一个 `a`：
+
+```python
+s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))
+```
+
+查看初始值开始的数次迭代：
+
+```bash
+bash find-fix-point.sh -v -n 3 -o grow.py \
+  -i "s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))"
+```
+
+`x` 依次为 `''`、`'a'`、`'aa'`、`'aaa'`，不断变长。在没有迭代次数和资源限制的情况下，源码可以一直变化且永不重复。
+
+### 循环变化
+
+如果程序的输出存在循环周期，那么也无法收敛到不动点。
+
+比如下面的程序，每次都会把其中的 `n` 替换为 `1-n`：
+
+```python
+s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))
+```
+
+查看初始值开始的迭代：
+
+```bash
+bash find-fix-point.sh -v -o cycle.py \
+  -i "s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))"
+```
+
+`n` 依次为 `0`、`1`、`0`，形成周期为 2 的循环。如果不在检测到循环时提前终止迭代，那么源码可以一直循环变化。
