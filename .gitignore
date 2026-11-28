@@ -1,2 +1,2 @@
-file.py
-next.py
+*.py
+!file.example.py

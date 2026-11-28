@@ -49,7 +49,13 @@ cmp file.py <(python file.py 2>&1)
 bash find-fix-point.sh
 ```
 
-代码会写入 `file.py` 中。
+参数：
+
+- `--initial` 初始 Python 代码。默认为 `"  x\n"`
+- `--max-iterations` 迭代步数上限。默认为 `100`
+- `--output` 输出文件路径。默认为 `file.py`
+
+完整帮助信息请运行 `bash find-fix-point.sh --help` 查看。
 
 程序示例为：
 
@@ -59,7 +65,7 @@ bash find-fix-point.sh
 [1;35mIndentationError[0m: [35munexpected indent[0m
 ```
 
-已保存在 [file.example.py](file.example.py) 中。
+上述代码已保存在 [file.example.py](file.example.py) 中。需要复制到 `/tmp/file.py` 后在 `/tmp` 中运行 `python file.py`，才能得到和源代码相同的错误信息。
 
 ### 验证结果
 
@@ -68,6 +74,10 @@ bash find-fix-point.sh
 ```sh
 bash compare-result.sh
 ```
+
+参数：
+
+- 第一个位置参数 `FILE`，为要验证的程序。默认为 `file.py`
 
 结果示例为：
 
