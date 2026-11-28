@@ -3,7 +3,7 @@
 export PYTHON_COLORS=1
 
 usage() {
-    printf 'Usage: bash compare-result.sh [FILE]\n'
+    printf 'Usage: bash verify-result.sh [FILE]\n'
 }
 
 if (( $# == 1 )) && [[ $1 == -h || $1 == --help ]]; then

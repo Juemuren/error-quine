@@ -1,14 +1,14 @@
 # Error Quine
 
-## 背景
+## 背景介绍
 
 Quine 是一种特殊的计算机程序：运行结果就是源代码。
 
 如果源码为 $S$，解释器为 $F$，那么输出就是 $F(S)$。于是构造一个 Quine 程序等价于寻找 $F$ 的不动点：
 
-$$
+```math
 F(S) = S
-$$
+```
 
 Error Quine 是 Quine 的一个特殊子类：程序运行时会出错，并且错误信息就是源代码。
 
@@ -29,17 +29,35 @@ IndentationError: unexpected indent
 cmp file.py <(python file.py 2>&1)
 ```
 
-## 方法
+## 方法原理
 
-我们使用迭代法寻找不动点：
+使用迭代法寻找不动点。
 
-- 初始源代码为 $S_0$
-- 每次迭代为 $S_{n+1}=F(S_n)$
-- 最终达到 $F(S_*)=S_*$
+初始源代码为：
 
-这里的 $S_*$ 就是满足要求的程序。
+```math
+S_0
+```
 
-## 运行
+每次迭代得到：
+
+```math
+S_{n+1}=F(S_n)
+```
+
+如果最终满足：
+
+```math
+F(S_*)=S_*
+```
+
+那么 $S_*$ 就是求得的不动点。
+
+如果最终不收敛，那么就需要尝试不同的初始源代码。好消息是，常见的 Python 程序几乎都会收敛，详见 [#结果分析](#结果分析)。
+
+## 脚本说明
+
+项目提供 Bash 脚本用于 [#寻找不动点](#寻找不动点) 和 [#验证结果](#验证结果)。
 
 ### 寻找不动点
 
@@ -67,12 +85,12 @@ cp file.example.py /tmp/file.py
 python /tmp/file.py
 ```
 
-### 比较结果
+### 验证结果
 
 运行：
 
 ```sh
-bash compare-result.sh
+bash verify-result.sh
 ```
 
 参数：
@@ -116,7 +134,7 @@ bash find-fix-point.sh -v -o converge.py \
 s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))
 ```
 
-查看初始值开始的数次迭代：
+查看从初始值开始的数次迭代：
 
 ```bash
 bash find-fix-point.sh -v -n 3 -o grow.py \
@@ -135,7 +153,7 @@ bash find-fix-point.sh -v -n 3 -o grow.py \
 s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))
 ```
 
-查看初始值开始的迭代：
+查看从初始值开始的迭代：
 
 ```bash
 bash find-fix-point.sh -v -o cycle.py \
