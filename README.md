@@ -64,14 +64,16 @@ F(S_*)=S_*
 运行：
 
 ```sh
-bash find-fix-point.sh
+bash find-fix-point.sh -e python 'print("Hello, World!")'
+echo 'console.log("Hello, World!")' | bash find-fix-point.sh -e node -o file.js
 ```
 
 参数：
 
-- `-i, --initial CODE` 指定初始 Python 代码，默认为 `'print("Hello, World!")'`。代码原样写入，不经过任何转义
+- 位置参数 `CODE` 指定初始代码，省略时从标准输入读取。如果代码以 `-` 开头，那么需要把参数放到 `--` 后，例如 `bash find-fix-point.sh -e python -- '- x'`
+- `-e, --interpreter COMMAND` 指定解释器，必填。可以是命令名或路径，例如 `python`、`node`、`/usr/bin/python3`
 - `-n, --max-iterations N` 设置迭代上限，默认为 `100`。设为 `N` 会在第 `N+1` 次迭代时报错
-- `-o, --output FILE` 指定输出路径，默认为 `file.py`。已有文件会被覆盖
+- `-o, --output FILE` 指定输出路径，默认为 `file`。已有文件会被覆盖
 - `-v, --verbose` 显示每轮的输出，默认关闭。不包括确认不动点的那一轮
 
 程序示例为：
@@ -90,12 +92,13 @@ python /tmp/file.py
 运行：
 
 ```sh
-bash verify-result.sh
+bash verify-result.sh -e python /tmp/file.py
 ```
 
 参数：
 
-- 第一个位置参数 `FILE` 指定要验证的文件，默认为 `file.py`
+- 位置参数 `FILE` 指定要验证的文件，默认为 `file`
+- `-e, --interpreter COMMAND` 指定解释器，必填
 
 结果示例为：
 
@@ -116,8 +119,8 @@ print("Hello, World!")
 查看如何从初始值迭代到不动点：
 
 ```sh
-bash find-fix-point.sh -v -o converge.py \
-  -i 'print("Hello, World!")'
+bash find-fix-point.sh -e python -v -o converge.py \
+  'print("Hello, World!")'
 ```
 
 1. 第一次迭代后输出 `Hello, World!`
@@ -137,8 +140,8 @@ s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))
 查看从初始值开始的数次迭代：
 
 ```bash
-bash find-fix-point.sh -v -n 3 -o grow.py \
-  -i "s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))"
+bash find-fix-point.sh -e python -v -n 3 -o grow.py \
+  "s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))"
 ```
 
 `x` 依次为 `''`、`'a'`、`'aa'`、`'aaa'`，不断变长。在没有迭代次数和资源限制的情况下，源码可以一直变化且永不重复。
@@ -156,8 +159,8 @@ s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))
 查看从初始值开始的迭代：
 
 ```bash
-bash find-fix-point.sh -v -o cycle.py \
-  -i "s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))"
+bash find-fix-point.sh -e python -v -o cycle.py \
+  "s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))"
 ```
 
 `n` 依次为 `0`、`1`、`0`，形成周期为 2 的循环。如果不在检测到循环时提前终止迭代，那么源码可以一直循环变化。
