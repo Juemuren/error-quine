@@ -66,6 +66,7 @@ F(S_*)=S_*
 ```sh
 bash find-fix-point.sh -e python 'print("Hello, World!")'
 echo 'console.log("Hello, World!")' | bash find-fix-point.sh -e node -o file.js
+cat find-fix-point.sh | bash find-fix-point.sh -e bash -v
 ```
 
 参数：
@@ -123,6 +124,18 @@ bash verify-result.sh -e python /tmp/file.py
 ```sh
 cp file.example.js /tmp/file.js
 bash verify-result.sh -e node /tmp/file.js
+```
+
+### Bash
+
+保存在 [file.example.sh](file.example.sh) 中：
+
+![bash](images/bash.png)
+
+`file.example.sh` 用 Bash 运行，即可得到和源代码相同的错误信息：
+
+```sh
+bash verify-result.sh -e bash file.example.sh
 ```
 
 ## 结果分析
