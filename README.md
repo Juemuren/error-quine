@@ -12,7 +12,7 @@ F(S) = S
 
 Error Quine 是 Quine 的一个特殊子类：程序运行时会出错，并且错误信息就是源代码。
 
-维基百科 <https://esolangs.org/wiki/Error_quine> 里记载了多种语言的 Error Quine 程序，比如 Python 的 Error Quine（需要把 `file.py` 替换为程序文件名）：
+维基百科 <https://esolangs.org/wiki/Error_quine> 里记载了多种语言的 Error Quine 程序，比如 Python 的 Error Quine（需要把 `file.py` 替换为文件的绝对路径）：
 
 ```python
   File "file.py", line 1
@@ -73,6 +73,7 @@ cat find-fix-point.sh | bash find-fix-point.sh -e bash -v
 
 - 位置参数 `CODE` 指定初始代码，省略时从标准输入读取。如果代码以 `-` 开头，那么需要把参数放到 `--` 后，例如 `bash find-fix-point.sh -e python -- '- x'`
 - `-e, --interpreter COMMAND` 指定解释器，必填。可以是命令名或路径，例如 `python`、`node`、`/usr/bin/python3`
+- `-a, --interpreter-arg ARG` 传入一个解释器参数，可重复使用。参数按给定顺序放在初始代码之前，例如 `bash find-fix-point.sh -e mawk -a -f '@'`
 - `-n, --max-iterations N` 设置迭代上限，默认为 `100`。设为 `N` 会在第 `N+1` 次迭代时报错
 - `-o, --output FILE` 指定输出路径，默认为 `file`。已有文件会被覆盖
 - `-v, --verbose` 显示每轮的输出，默认关闭。不包括确认不动点的那一轮
@@ -91,8 +92,9 @@ bash verify-result.sh -e python
 
 参数：
 
-- 位置参数 `FILE` 指定要验证的文件，默认为 `file`
+- 位置参数 `FILE` 指定要验证的文件路径，默认为 `file`
 - `-e, --interpreter COMMAND` 指定解释器，必填
+- `-a, --interpreter-arg ARG` 传入一个解释器参数，可重复使用。参数按给定顺序放在文件路径之前
 
 运行示例为：
 
@@ -100,45 +102,144 @@ bash verify-result.sh -e python
 
 ## 程序示例
 
+以下命令均在仓库根目录运行。
+
+本机的 OS 为 `Ubuntu 24.04.5 LTS`，Locale 为 `C.UTF-8`。
+
 ### Python
 
-保存在 [file.example.py](file.example.py) 中：
+源文件见 [python](examples/python)。
 
-![python](images/python.png)
+已用本机的 Python 3.14.5 验证。
 
-`file.example.py` 需要复制到 `/tmp/file.py` 后用 Python 运行，才能得到和源代码相同的错误信息：
+由于错误信息中包含文件的绝对路径，因此复现时需要拷贝到指定路径。
 
 ```sh
-cp file.example.py /tmp/file.py
+cp examples/python /tmp/file.py
 bash verify-result.sh -e python /tmp/file.py
 ```
 
 ### Node.js
 
-保存在 [file.example.js](file.example.js) 中：
+源文件见 [node](examples/node)。
 
-![javascript](images/javascript.png)
+已用本机的 Node.js v26.1.0 验证。
 
-`file.example.js` 需要复制到 `/tmp/file.js` 后用 Node.js v26.1.0 运行，才能得到和源代码相同的错误信息：
+由于错误信息中包含版本号，因此复现时必须使用 Node.js v26.1.0。
+
+由于错误信息中包含文件的绝对路径，因此复现时需要拷贝到指定路径。
 
 ```sh
-cp file.example.js /tmp/file.js
+cp examples/node /tmp/file.js
 bash verify-result.sh -e node /tmp/file.js
+```
+
+### Deno
+
+源文件见 [deno](examples/deno)。
+
+已用本机的 Deno 2.9.8 验证。
+
+由于错误信息中包含文件的绝对路径，因此复现时需要拷贝到指定路径。
+
+```sh
+cp examples/deno /tmp/file.deno
+bash verify-result.sh -e deno /tmp/file.deno
 ```
 
 ### Bash
 
-保存在 [file.example.sh](file.example.sh) 中：
+源文件见 [bash](examples/bash)。
 
-![bash](images/bash.png)
-
-`file.example.sh` 用 Bash 运行，即可得到和源代码相同的错误信息：
+已用本机的 Bash 5.2.21(1)-release 验证。
 
 ```sh
-bash verify-result.sh -e bash file.example.sh
+bash verify-result.sh -e bash examples/bash
+```
+
+### Zsh
+
+源文件见 [zsh](examples/zsh)。
+
+已用本机的 Zsh 5.9 验证。
+
+```sh
+bash verify-result.sh -e zsh examples/zsh
+```
+
+### Dash
+
+源文件见 [dash](examples/dash)。
+
+已用本机的 Dash 0.5.12 验证。
+
+```sh
+bash verify-result.sh -e dash examples/dash
+```
+
+### Perl
+
+源文件见 [perl](examples/perl)。
+
+已用本机的 Perl 5.38.2 验证。
+
+```sh
+bash verify-result.sh -e perl examples/perl
+```
+
+### LuaJIT
+
+源文件见 [luajit](examples/luajit)。
+
+已用本机的 LuaJIT 2.1.1795119671 验证。
+
+```sh
+bash verify-result.sh -e luajit examples/luajit
+```
+
+### mawk
+
+源文件见 [mawk](examples/mawk)。
+
+已用本机的 mawk 1.3.4 20240123 验证。
+
+```bash
+bash verify-result.sh -e mawk -a -f examples/mawk
+```
+
+### GNU sed
+
+源文件见 [sed](examples/sed)。
+
+已用本机的 GNU sed 4.9 验证。
+
+```bash
+bash verify-result.sh -e sed -a -n -a -f examples/sed
+```
+
+### jq
+
+源文件见 [jq](examples/jq)。
+
+已用本机的 jq 1.8.2 验证。
+
+```bash
+bash verify-result.sh -e jq -a -n -a -f examples/jq
+```
+
+### GNU Make
+
+源文件见 [make](examples/make)。
+
+已用本机的 GNU Make 4.3 验证。
+
+```bash
+bash verify-result.sh -e make -a -f examples/make
 ```
 
 ## 结果分析
+
+下面基于 Python 的结果进行分析。
 
 ### 收敛到不动点
 

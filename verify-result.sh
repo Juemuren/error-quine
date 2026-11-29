@@ -4,6 +4,7 @@ export PYTHON_COLORS=1
 export FORCE_COLOR=1
 
 interpreter=
+interpreter_args=()
 file='file'
 
 usage() {
@@ -11,6 +12,7 @@ usage() {
 Usage: bash verify-result.sh -e INTERPRETER [--] [FILE]
   FILE                       Source file to verify (default: ${file})
   -e, --interpreter COMMAND  Interpreter executable (required)
+  -a, --interpreter-arg ARG  Argument before the source file (repeatable)
   -h, --help                 Show this help
 HELP
 }
@@ -24,9 +26,12 @@ argument_error() {
 while (( $# )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
-        -e|--interpreter)
+        -e|--interpreter|-a|--interpreter-arg)
             (( $# >= 2 )) || argument_error "Missing value for $1."
-            interpreter=$2
+            case "$1" in
+                -e|--interpreter) interpreter=$2 ;;
+                -a|--interpreter-arg) interpreter_args+=("$2") ;;
+            esac
             shift 2
             continue
             ;;
@@ -52,12 +57,14 @@ printf '%s\n' "--- cat $file ---"
 cat -- "$file" || exit 1
 printf '\n'
 
-printf '%s\n' "--- $interpreter $file ---"
-"$interpreter" "$file"
+printf '%s' '---'
+printf ' %q' "$interpreter" "${interpreter_args[@]}" "$file"
+printf ' %s\n' '---'
+"$interpreter" "${interpreter_args[@]}" "$file"
 printf '\n'
 
 echo "--- Are they byte-for-byte identical? ---"
-if cmp -s -- "$file" <("$interpreter" "$file" 2>&1); then
+if cmp -s -- "$file" <("$interpreter" "${interpreter_args[@]}" "$file" 2>&1); then
     echo "Yes"
 else
     echo "No"

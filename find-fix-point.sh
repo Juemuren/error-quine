@@ -5,6 +5,7 @@ export FORCE_COLOR=1
 
 initial=
 interpreter=
+interpreter_args=()
 max_iterations=100
 output='file'
 verbose=0
@@ -14,6 +15,7 @@ usage() {
 Usage: bash find-fix-point.sh -e INTERPRETER [options] [--] [CODE]
   CODE                       Initial source (read from stdin if omitted)
   -e, --interpreter COMMAND  Interpreter executable (required)
+  -a, --interpreter-arg ARG  Argument before the source file (repeatable)
   -n, --max-iterations N     Iteration limit from 0 to 2147483647 (default: ${max_iterations})
   -o, --output FILE          File to iterate on and overwrite (default: ${output})
   -v, --verbose              Show iteration output before convergence
@@ -32,10 +34,11 @@ while (( $# )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
         -v|--verbose) verbose=1; shift; continue ;;
-        -e|--interpreter|-n|--max-iterations|-o|--output)
+        -e|--interpreter|-a|--interpreter-arg|-n|--max-iterations|-o|--output)
             (( $# >= 2 )) || argument_error "Missing value for $1."
             case "$1" in
                 -e|--interpreter) interpreter=$2 ;;
+                -a|--interpreter-arg) interpreter_args+=("$2") ;;
                 -n|--max-iterations) max_iterations=$2 ;;
                 -o|--output) output=$2 ;;
             esac
@@ -97,7 +100,7 @@ while :; do
     fi
     seen[$hash]=1
 
-    "$interpreter" "$output" > "$next" 2>&1
+    "$interpreter" "${interpreter_args[@]}" "$output" > "$next" 2>&1
     if cmp -s -- "$output" "$next"; then
         echo "Fixed point found after $i iterations."
         exit 0

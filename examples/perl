@@ -1,0 +1,3 @@
+String found where operator expected (Do you need to predeclare "predeclare"?) at examples/perl line 1, near "predeclare "predeclare""
+syntax error at examples/perl line 1, near "predeclare "predeclare""
+Execution of examples/perl aborted due to compilation errors.

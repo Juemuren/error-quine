@@ -1,0 +1,5 @@
+[0m[1m[31merror[0m: SyntaxError: Unexpected character '\u{1b}'
+  |
+1 | [0m[1m[31merror[0m: SyntaxError: Unexpected character '\u{1b}'
+  | ~
+    at file:///tmp/file.deno:1:1
