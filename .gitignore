@@ -1,5 +1,6 @@
 file
 *.py
 !file.example.py
+!codegen.py
 *.js
 !file.example.js

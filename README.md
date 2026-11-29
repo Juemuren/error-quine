@@ -198,3 +198,47 @@ bash find-fix-point.sh -e python -v -o cycle.py \
 ```
 
 `n` 依次为 `0`、`1`、`0`，形成周期为 2 的循环。如果不在检测到循环时提前终止迭代，那么源码可以一直循环变化。
+
+## 控制收敛次数
+
+对于一个可收敛的初始文本，若其迭代次数为 $n$，则可以构造出任意 $x\ge n$ 次才能收敛的程序。
+
+比如，`Hello, World!` 需要 2 次达到收敛：
+
+```sh
+bash find-fix-point.sh -e python 'Hello, World!' -v
+```
+
+用 `print(...)` 包裹后，需要 3 次才能收敛：
+
+```sh
+bash find-fix-point.sh -e python 'print("Hello, World!")' -v
+```
+
+用 `print(...)` 继续嵌套，需要 4 次才能收敛：
+
+```sh
+bash find-fix-point.sh -e python 'print("print(\"Hello, World!\")")' -v
+```
+
+不过，随着嵌套深度的增加，内部转义会变得越来越复杂。
+
+脚本 [codegen.py](codegen.py) 可以用于生成这种程序：
+
+```sh
+python codegen.py 5 | bash find-fix-point.sh -e python -v
+```
+
+这个程序嵌套了 5 层，因此需要 7 次才能收敛。
+
+`codegen.py` 支持修改初始文本、嵌套模板和转义规则：
+
+- 用 `--seed SEED` 设置初始文本为 `SEED`
+- 用 `--template TEMPLATE` 设置嵌套模板为 `TEMPLATE`。`TEMPLATE` 里用 `{{}}` 表示已有的文本
+- 用 `--escaper PROGRAM` 设置转义器为 `PROGRAM`。`PROGRAM` 是一个外部程序，原来的 `{{}}` 按 UTF-8 编码后作为 `PROGRAM` 的输入，`PROGRAM` 的输出按 UTF-8 解码后替换嵌套模板中的 `{{}}`。省略时按照 JSON 转义规则进行转义
+
+比如生成一个嵌套 5 层的 `console.log(...)` 程序，然后用 Node.js 解释器求解不动点：
+
+```sh
+python codegen.py 5 --template 'console.log({{}})' | bash find-fix-point.sh -e node -v
+```
