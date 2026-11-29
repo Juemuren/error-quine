@@ -49,38 +49,38 @@ class Args(argparse.Namespace):
 
 def parse_args() -> Args:
     parser = argparse.ArgumentParser(
-        description="按模板生成嵌套程序。",
+        description="Generate a nested program from a template.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
         "depth",
         type=int,
-        help="嵌套层数（非负整数）",
+        help="number of nesting levels (a non-negative integer)",
     )
     parser.add_argument(
         "--seed",
         default=DEFAULT_SEED,
-        help="初始文本",
+        help="initial text",
     )
     parser.add_argument(
         "--template",
         default=DEFAULT_TEMPLATE,
-        help=f"嵌套模板，用 {PLACEHOLDER} 表示已有的文本",
+        help=f"template for each nesting level, with {PLACEHOLDER} for the previous text",
     )
     parser.add_argument(
         "--escaper",
         metavar="PROGRAM",
         help=(
-            f"转义器，用于 {PLACEHOLDER} 中的文本"
-            "（省略时按照 JSON 规则进行转义）"
+            f"program used to escape text before substituting it for {PLACEHOLDER} "
+            "(uses JSON escaping if omitted)"
         ),
     )
     args = Args()
     parser.parse_args(namespace=args)
     if args.depth < 0:
-        parser.error("depth 必须是非负整数")
+        parser.error("depth must be a non-negative integer")
     if PLACEHOLDER not in args.template:
-        parser.error(f"template 必须包含 {PLACEHOLDER}")
+        parser.error(f"template must contain {PLACEHOLDER}")
     return args
 
 
