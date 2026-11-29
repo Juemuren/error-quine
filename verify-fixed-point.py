@@ -1,5 +1,4 @@
 import shutil
-import sys
 from pathlib import Path
 from tempfile import TemporaryFile
 
@@ -10,6 +9,7 @@ from utils import (
     interpreter_parser,
     run_interpreter,
     run_main,
+    show_bytes,
 )
 
 
@@ -43,15 +43,11 @@ def main() -> int:
             shutil.copyfileobj(original, source)
 
         print(f"--- Source: {args.file} ---", flush=True)
-        source.seek(0)
-        shutil.copyfileobj(source, sys.stdout.buffer)
-        sys.stdout.buffer.write(b"\n")
+        show_bytes(source)
 
         print(f"--- Interpreter: {args.interpreter} ---", flush=True)
         run_interpreter(command, output)
-        output.seek(0)
-        shutil.copyfileobj(output, sys.stdout.buffer)
-        sys.stdout.buffer.write(b"\n")
+        show_bytes(output)
 
         print("--- Are they byte-for-byte identical? ---")
         matches = identical(source, output)

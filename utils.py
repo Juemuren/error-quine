@@ -1,5 +1,6 @@
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -53,6 +54,16 @@ def run_interpreter(command: list[str], output: BinaryIO) -> None:
         stderr=subprocess.STDOUT,
         check=False,
     )
+
+
+def copy_from_start(source: BinaryIO, destination: BinaryIO) -> None:
+    source.seek(0)
+    shutil.copyfileobj(source, destination)
+
+
+def show_bytes(data: BinaryIO) -> None:
+    copy_from_start(data, sys.stdout.buffer)
+    sys.stdout.buffer.write(b"\n")
 
 
 def identical(source: BinaryIO, output: BinaryIO) -> bool:

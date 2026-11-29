@@ -2,6 +2,7 @@ import hashlib
 import os
 import shutil
 import sys
+from io import BufferedRandom, BufferedReader
 from pathlib import Path
 from tempfile import TemporaryFile
 from typing import BinaryIO
@@ -9,11 +10,29 @@ from typing import BinaryIO
 from utils import (
     DEFAULT_FILE,
     InterpreterArgs,
+    copy_from_start,
     identical,
     interpreter_parser,
     run_interpreter,
     run_main,
+    show_bytes,
 )
+
+
+def fingerprint(source: BufferedReader | BufferedRandom) -> bytes:
+    source.seek(0)
+    return hashlib.file_digest(source, "sha256").digest()
+
+
+def replace_and_fingerprint(path: Path, data: BinaryIO) -> bytes:
+    with path.open("w+b") as source:
+        copy_from_start(data, source)
+        return fingerprint(source)
+
+
+def matches_source(path: Path, output: BinaryIO) -> bool:
+    with path.open("rb") as source:
+        return identical(source, output)
 
 
 def find_fixed_point(
@@ -24,7 +43,7 @@ def find_fixed_point(
     verbose: bool,
 ) -> int:
     with path.open("rb") as source:
-        seen = {hashlib.file_digest(source, "sha256").digest()}
+        seen = {fingerprint(source)}
 
     for iteration in range(1, limit + 1):
         output.seek(0)
@@ -33,25 +52,17 @@ def find_fixed_point(
 
         if verbose:
             print(f"--- Iteration {iteration} ---", flush=True)
-            output.seek(0)
-            shutil.copyfileobj(output, sys.stdout.buffer)
-            sys.stdout.buffer.write(b"\n")
+            show_bytes(output)
 
-        with path.open("rb") as source:
-            if identical(source, output):
-                print(f"Fixed point found after {iteration} iterations.")
-                return 0
+        if matches_source(path, output):
+            print(f"Fixed point found after {iteration} iterations.")
+            return 0
 
-        output.seek(0)
-        with path.open("w+b") as source:
-            shutil.copyfileobj(output, source)
-            source.seek(0)
-            fingerprint = hashlib.file_digest(source, "sha256").digest()
-
-        if fingerprint in seen:
+        digest = replace_and_fingerprint(path, output)
+        if digest in seen:
             print("Cycle detected.")
             return 1
-        seen.add(fingerprint)
+        seen.add(digest)
 
     print("Maximum iterations reached.")
     return 1
@@ -114,9 +125,8 @@ def main() -> int:
         if args.code is None:
             # Stdin can be redirected from the output file itself.
             shutil.copyfileobj(sys.stdin.buffer, output)
-            output.seek(0)
             with path.open("wb") as source:
-                shutil.copyfileobj(output, source)
+                copy_from_start(output, source)
         else:
             path.write_bytes(os.fsencode(args.code))
         return find_fixed_point(
