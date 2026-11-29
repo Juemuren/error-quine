@@ -23,34 +23,35 @@ def find_fixed_point(
     limit: int,
     verbose: bool,
 ) -> int:
-    seen: set[bytes] = set()
-    for iteration in range(limit + 1):
-        with path.open("rb") as source:
-            fingerprint = hashlib.file_digest(source, "sha256").digest()
-        if fingerprint in seen:
-            print("Cycle detected.")
-            return 1
-        seen.add(fingerprint)
+    with path.open("rb") as source:
+        seen = {hashlib.file_digest(source, "sha256").digest()}
 
+    for iteration in range(1, limit + 1):
         output.seek(0)
         output.truncate()
         run_interpreter(command, output)
-        with path.open("rb") as source:
-            if identical(source, output):
-                print(f"Fixed point found after {iteration} iterations.")
-                return 0
-        if iteration == limit:
-            break
 
         if verbose:
-            print(f"--- Iteration {iteration + 1} ---", flush=True)
+            print(f"--- Iteration {iteration} ---", flush=True)
             output.seek(0)
             shutil.copyfileobj(output, sys.stdout.buffer)
             sys.stdout.buffer.write(b"\n")
 
+        with path.open("rb") as source:
+            if identical(source, output):
+                print(f"Fixed point found after {iteration} iterations.")
+                return 0
+
         output.seek(0)
-        with path.open("wb") as source:
+        with path.open("w+b") as source:
             shutil.copyfileobj(output, source)
+            source.seek(0)
+            fingerprint = hashlib.file_digest(source, "sha256").digest()
+
+        if fingerprint in seen:
+            print("Cycle detected.")
+            return 1
+        seen.add(fingerprint)
 
     print("Maximum iterations reached.")
     return 1
@@ -79,7 +80,7 @@ def parse_args() -> Args:
         type=int,
         default=100,
         metavar="N",
-        help="maximum number of source updates",
+        help="maximum number of iterations",
     )
     parser.add_argument(
         "-o",
@@ -92,7 +93,7 @@ def parse_args() -> Args:
         "-v",
         "--verbose",
         action="store_true",
-        help="show output from each source update",
+        help="show output from each iteration",
     )
     args = Args()
     parser.parse_args(namespace=args)
