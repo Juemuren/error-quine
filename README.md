@@ -23,10 +23,10 @@ IndentationError: unexpected indent
 
 不过，由于 Python 的错误信息在一些环境中可能包含 ANSI 控制序列，因此严格地说，上述示例的错误信息和源代码并不完全相同。
 
-本项目在 Error Quine 的基础上更进一步：尝试在源代码中也包含 ANSI 控制序列，做到字节级别的相等。最终的判断标准是下列命令返回 `0`：
+本项目在 Error Quine 的基础上更进一步：尝试在源代码中也包含 ANSI 控制序列，做到逐字节完全相同。具体的判断标准是，下列命令返回 `0`：
 
 ```sh
-cmp file.py <(python file.py 2>&1)
+cmp file <(python file 2>&1)
 ```
 
 ## 方法原理
@@ -76,23 +76,16 @@ echo 'console.log("Hello, World!")' | bash find-fix-point.sh -e node -o file.js
 - `-o, --output FILE` 指定输出路径，默认为 `file`。已有文件会被覆盖
 - `-v, --verbose` 显示每轮的输出，默认关闭。不包括确认不动点的那一轮
 
-程序示例为：
+运行示例为：
 
-![program](program.png)
-
-上述代码已保存在 [file.example.py](file.example.py) 中。`file.example.py` 需要复制到 `/tmp/file.py` 后运行，才能得到和源代码相同的错误信息：
-
-```sh
-cp file.example.py /tmp/file.py
-python /tmp/file.py
-```
+![find-fix-point](images/find-fix-point.png)
 
 ### 验证结果
 
 运行：
 
 ```sh
-bash verify-result.sh -e python /tmp/file.py
+bash verify-result.sh -e python
 ```
 
 参数：
@@ -100,9 +93,37 @@ bash verify-result.sh -e python /tmp/file.py
 - 位置参数 `FILE` 指定要验证的文件，默认为 `file`
 - `-e, --interpreter COMMAND` 指定解释器，必填
 
-结果示例为：
+运行示例为：
 
-![result](result.png)
+![verify-result](images/verify-result.png)
+
+## 程序示例
+
+### Python
+
+保存在 [file.example.py](file.example.py) 中：
+
+![python](images/python.png)
+
+`file.example.py` 需要复制到 `/tmp/file.py` 后用 Python 运行，才能得到和源代码相同的错误信息：
+
+```sh
+cp file.example.py /tmp/file.py
+bash verify-result.sh -e python /tmp/file.py
+```
+
+### Node.js
+
+保存在 [file.example.js](file.example.js) 中：
+
+![javascript](images/javascript.png)
+
+`file.example.js` 需要复制到 `/tmp/file.js` 后用 Node.js v26.1.0 运行，才能得到和源代码相同的错误信息：
+
+```sh
+cp file.example.js /tmp/file.js
+bash verify-result.sh -e node /tmp/file.js
+```
 
 ## 结果分析
 

@@ -56,8 +56,8 @@ printf '%s\n' "--- $interpreter $file ---"
 "$interpreter" "$file"
 printf '\n'
 
-echo "--- Are they exactly equal byte by byte? ---"
-if cmp -- "$file" <("$interpreter" "$file" 2>&1); then
+echo "--- Are they byte-for-byte identical? ---"
+if cmp -s -- "$file" <("$interpreter" "$file" 2>&1); then
     echo "Yes"
 else
     echo "No"

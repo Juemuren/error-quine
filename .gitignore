@@ -1,3 +1,5 @@
 file
 *.py
 !file.example.py
+*.js
+!file.example.js
