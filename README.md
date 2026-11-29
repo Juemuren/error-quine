@@ -260,8 +260,7 @@ print("Hello, World!")
 查看如何从初始值迭代到不动点：
 
 ```sh
-python find-fixed-point.py -e python -v -o converge.py \
-  'print("Hello, World!")'
+python find-fixed-point.py -e python -v 'print("Hello, World!")'
 ```
 
 1. 第一次迭代后输出 `Hello, World!`
@@ -282,8 +281,7 @@ s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))
 查看从初始值开始的数次迭代：
 
 ```bash
-python find-fixed-point.py -e python -v -n 3 -o grow.py \
-  "s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))"
+python find-fixed-point.py -e python -v -n 3 "s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))"
 ```
 
 `x` 依次为 `''`、`'a'`、`'aa'`、`'aaa'`，不断变长。在没有迭代次数和资源限制的情况下，源码可以一直变化且永不重复。
@@ -301,8 +299,7 @@ s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))
 查看从初始值开始的迭代：
 
 ```bash
-python find-fixed-point.py -e python -v -o cycle.py \
-  "s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))"
+python find-fixed-point.py -e python -v "s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))"
 ```
 
 `n` 依次为 `0`、`1`、`0`，形成周期为 2 的循环。如果不在检测到循环时提前终止迭代，那么源码可以一直循环变化。
@@ -337,22 +334,28 @@ python find-fixed-point.py -e python 'print("print(\"print(\\\"Hello, World!\\\"
 
 不过，随着嵌套深度的增加，内部转义会变得越来越复杂。
 
-脚本 [codegen.py](codegen.py) 可以用于生成这种程序：
+脚本 [generate-nested-program.py](generate-nested-program.py) 可以用于生成这种程序：
 
 ```sh
-python codegen.py 5 | python find-fixed-point.py -e python -v
+python generate-nested-program.py 5 | python find-fixed-point.py -e python -v
 ```
 
 这个程序嵌套了 5 层，因此需要 8 次才能收敛。
 
-`codegen.py` 支持修改初始文本、嵌套模板和转义规则：
+`generate-nested-program.py` 支持修改初始文本、嵌套模板和转义规则：
 
 - 用 `--seed SEED` 设置初始文本为 `SEED`
 - 用 `--template TEMPLATE` 设置嵌套模板为 `TEMPLATE`。`TEMPLATE` 里用 `{{}}` 表示已有的文本
 - 用 `--escaper PROGRAM` 设置转义器为 `PROGRAM`。`PROGRAM` 是一个外部程序，原来的 `{{}}` 按 UTF-8 编码后作为 `PROGRAM` 的输入，`PROGRAM` 的输出按 UTF-8 解码后替换嵌套模板中的 `{{}}`。省略时按照 JSON 转义规则进行转义
 
-比如生成一个嵌套 5 层的 `console.log(...)` 程序，然后用 Node.js 解释器求解不动点：
+比如，生成一个嵌套 5 层的 `console.log(...)` 程序，然后用 Node.js 解释器求解不动点：
 
 ```sh
-python codegen.py 5 --template 'console.log({{}})' | python find-fixed-point.py -e node -v
+python generate-nested-program.py 5 --template 'console.log({{}})' | python find-fixed-point.py -e node -v
+```
+
+另外，默认的 JSON 转义会让文本长度随嵌套深度的增加而指数上升。有一种线性增长的方法，需要使用 `cat` 作为转义器：
+
+```sh
+python generate-nested-program.py 50 --template "print(open(__file__).read().partition(chr(35))[2],end='')#{{}}" --escaper cat | python find-fixed-point.py -e python -v
 ```
