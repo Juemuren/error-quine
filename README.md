@@ -26,7 +26,7 @@ IndentationError: unexpected indent
 本项目在 Error Quine 的基础上更进一步：尝试在源代码中也包含 ANSI 控制序列，做到逐字节完全相同。具体的判断标准是，下列命令返回 `0`：
 
 ```sh
-cmp file <(python file 2>&1)
+cmp file <(PYTHON_COLORS=1 python file 2>&1)
 ```
 
 ## 方法原理
@@ -266,7 +266,8 @@ python find-fixed-point.py -e python -v -o converge.py \
 
 1. 第一次迭代后输出 `Hello, World!`
 2. 第二次迭代把 `Hello, World!` 作为程序运行，不出意外地报错了
-3. 第三次迭代把错误信息作为程序运行，此时输出的错误信息已经和作为程序的错误信息相同了
+3. 第三次迭代把错误信息作为程序运行，得到新的错误信息
+4. 第四次迭代把新的错误信息作为程序运行，此时输出的错误信息和作为程序的错误信息相同，因此找到了不动点
 
 ### 不重复变化
 
@@ -310,22 +311,28 @@ python find-fixed-point.py -e python -v -o cycle.py \
 
 对于一个可收敛的初始文本，若其迭代次数为 $n$，则可以构造出任意 $x\ge n$ 次才能收敛的程序。
 
-比如，`Hello, World!` 需要 2 次达到收敛：
+比如，`Hello, World!` 需要 3 次达到收敛：
 
 ```sh
 python find-fixed-point.py -e python 'Hello, World!' -v
 ```
 
-用 `print(...)` 包裹后，需要 3 次才能收敛：
+用 `print(...)` 包裹后，需要 4 次才能收敛：
 
 ```sh
 python find-fixed-point.py -e python 'print("Hello, World!")' -v
 ```
 
-用 `print(...)` 继续嵌套，需要 4 次才能收敛：
+用 `print(...)` 继续嵌套，需要 5 次才能收敛：
 
 ```sh
 python find-fixed-point.py -e python 'print("print(\"Hello, World!\")")' -v
+```
+
+用 `print(...)` 再次嵌套，需要 6 次才能收敛：
+
+```sh
+python find-fixed-point.py -e python 'print("print(\"print(\\\"Hello, World!\\\")\")")' -v
 ```
 
 不过，随着嵌套深度的增加，内部转义会变得越来越复杂。
@@ -336,7 +343,7 @@ python find-fixed-point.py -e python 'print("print(\"Hello, World!\")")' -v
 python codegen.py 5 | python find-fixed-point.py -e python -v
 ```
 
-这个程序嵌套了 5 层，因此需要 7 次才能收敛。
+这个程序嵌套了 5 层，因此需要 8 次才能收敛。
 
 `codegen.py` 支持修改初始文本、嵌套模板和转义规则：
 
