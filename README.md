@@ -57,48 +57,53 @@ F(S_*)=S_*
 
 ## 脚本说明
 
-项目提供 Bash 脚本用于 [#寻找不动点](#寻找不动点) 和 [#验证结果](#验证结果)。
+项目提供 Python 脚本用于 [#寻找不动点](#寻找不动点) 和 [#验证不动点](#验证不动点)。
+
+需要 Python 3.11 或更新的版本。
 
 ### 寻找不动点
 
-运行：
+脚本从初始代码开始迭代，每轮运行一次解释器，把输出和错误合并后与当前代码逐字节比较：
+
+- 相同则找到不动点，返回 `0`
+- 不同且还未达到迭代次数上限，则用合并后的结果替换源码，开始下一轮迭代
+- 检测到循环，或达到迭代次数上限，则未找到不动点，返回 `1`
+
+运行示例：
 
 ```sh
-bash find-fix-point.sh -e python 'print("Hello, World!")'
-echo 'console.log("Hello, World!")' | bash find-fix-point.sh -e node -o file.js
-cat find-fix-point.sh | bash find-fix-point.sh -e bash -v
+python find-fixed-point.py -e python 'print("Hello, World!")'
+echo 'console.log("Hello, World!")' | python find-fixed-point.py -e node -o file.js
+cat find-fixed-point.py | python find-fixed-point.py -e python -v
 ```
 
-参数：
+参数说明：
 
-- 位置参数 `CODE` 指定初始代码，省略时从标准输入读取。如果代码以 `-` 开头，那么需要把参数放到 `--` 后，例如 `bash find-fix-point.sh -e python -- '- x'`
-- `-e, --interpreter COMMAND` 指定解释器，必填。可以是命令名或路径，例如 `python`、`node`、`/usr/bin/python3`
-- `-a, --interpreter-arg ARG` 传入一个解释器参数，可重复使用。参数按给定顺序放在初始代码之前，例如 `bash find-fix-point.sh -e mawk -a -f '@'`
+- 位置参数 `CODE` 指定初始代码，省略时从标准输入读取。如果代码以 `-` 开头，那么需要把参数放到 `--` 后，例如 `python find-fixed-point.py -e python -- '- x'`
+- `-e, --interpreter COMMAND` 指定解释器，默认为 `python`。可以是命令名或路径，例如 `node`、`/usr/bin/python3`
+- `-a, --interpreter-arg ARG` 传入一个解释器参数，可重复使用。参数会按给定顺序放在解释器之后。以 `-` 开头的参数用 `-a=ARG` 或 `--interpreter-arg=ARG` 传入，例如 `python find-fixed-point.py -e mawk -a=-f '@'`
 - `-n, --max-iterations N` 设置迭代上限，默认为 `100`。设为 `N` 会在第 `N+1` 次迭代时报错
 - `-o, --output FILE` 指定输出路径，默认为 `file`。已有文件会被覆盖
 - `-v, --verbose` 显示每轮的输出，默认关闭。不包括确认不动点的那一轮
 
-运行示例为：
+### 验证不动点
 
-![find-fix-point](images/find-fix-point.png)
+脚本会先读取源码，然后运行解释器，再把输出和错误合并后与源码逐字节比较：
 
-### 验证结果
+- 相同则输出 `Yes`，返回 `0`
+- 不相同则输出 `No`，返回 `1`
 
-运行：
+运行示例：
 
 ```sh
-bash verify-result.sh -e python
+python verify-fixed-point.py -e python
 ```
 
-参数：
+参数说明：
 
 - 位置参数 `FILE` 指定要验证的文件路径，默认为 `file`
-- `-e, --interpreter COMMAND` 指定解释器，必填
-- `-a, --interpreter-arg ARG` 传入一个解释器参数，可重复使用。参数按给定顺序放在文件路径之前
-
-运行示例为：
-
-![verify-result](images/verify-result.png)
+- `-e, --interpreter COMMAND` 指定解释器，默认为 `python`
+- `-a, --interpreter-arg ARG` 传入一个解释器参数，可重复使用。参数会按给定顺序放在解释器之后。以 `-` 开头的参数用 `-a=ARG` 或 `--interpreter-arg=ARG` 传入
 
 ## 程序示例
 
@@ -116,7 +121,7 @@ bash verify-result.sh -e python
 
 ```sh
 cp examples/python /tmp/file.py
-bash verify-result.sh -e python /tmp/file.py
+python verify-fixed-point.py -e python /tmp/file.py
 ```
 
 ### Node.js
@@ -131,7 +136,7 @@ bash verify-result.sh -e python /tmp/file.py
 
 ```sh
 cp examples/node /tmp/file.js
-bash verify-result.sh -e node /tmp/file.js
+python verify-fixed-point.py -e node /tmp/file.js
 ```
 
 ### Deno
@@ -144,7 +149,7 @@ bash verify-result.sh -e node /tmp/file.js
 
 ```sh
 cp examples/deno /tmp/file.deno
-bash verify-result.sh -e deno /tmp/file.deno
+python verify-fixed-point.py -e deno /tmp/file.deno
 ```
 
 ### Bash
@@ -154,7 +159,7 @@ bash verify-result.sh -e deno /tmp/file.deno
 已用本机的 Bash 5.2.21(1)-release 验证。
 
 ```sh
-bash verify-result.sh -e bash examples/bash
+python verify-fixed-point.py -e bash examples/bash
 ```
 
 ### Zsh
@@ -164,7 +169,7 @@ bash verify-result.sh -e bash examples/bash
 已用本机的 Zsh 5.9 验证。
 
 ```sh
-bash verify-result.sh -e zsh examples/zsh
+python verify-fixed-point.py -e zsh examples/zsh
 ```
 
 ### Dash
@@ -174,7 +179,7 @@ bash verify-result.sh -e zsh examples/zsh
 已用本机的 Dash 0.5.12 验证。
 
 ```sh
-bash verify-result.sh -e dash examples/dash
+python verify-fixed-point.py -e dash examples/dash
 ```
 
 ### Perl
@@ -184,7 +189,7 @@ bash verify-result.sh -e dash examples/dash
 已用本机的 Perl 5.38.2 验证。
 
 ```sh
-bash verify-result.sh -e perl examples/perl
+python verify-fixed-point.py -e perl examples/perl
 ```
 
 ### LuaJIT
@@ -194,7 +199,7 @@ bash verify-result.sh -e perl examples/perl
 已用本机的 LuaJIT 2.1.1795119671 验证。
 
 ```sh
-bash verify-result.sh -e luajit examples/luajit
+python verify-fixed-point.py -e luajit examples/luajit
 ```
 
 ### mawk
@@ -204,7 +209,7 @@ bash verify-result.sh -e luajit examples/luajit
 已用本机的 mawk 1.3.4 20240123 验证。
 
 ```bash
-bash verify-result.sh -e mawk -a -f examples/mawk
+python verify-fixed-point.py -e mawk -a=-f examples/mawk
 ```
 
 ### GNU sed
@@ -214,7 +219,7 @@ bash verify-result.sh -e mawk -a -f examples/mawk
 已用本机的 GNU sed 4.9 验证。
 
 ```bash
-bash verify-result.sh -e sed -a -n -a -f examples/sed
+python verify-fixed-point.py -e sed -a=-n -a=-f examples/sed
 ```
 
 ### jq
@@ -224,7 +229,7 @@ bash verify-result.sh -e sed -a -n -a -f examples/sed
 已用本机的 jq 1.8.2 验证。
 
 ```bash
-bash verify-result.sh -e jq -a -n -a -f examples/jq
+python verify-fixed-point.py -e jq -a=-n -a=-f examples/jq
 ```
 
 ### GNU Make
@@ -234,7 +239,7 @@ bash verify-result.sh -e jq -a -n -a -f examples/jq
 已用本机的 GNU Make 4.3 验证。
 
 ```bash
-bash verify-result.sh -e make -a -f examples/make
+python verify-fixed-point.py -e make -a=-f examples/make
 ```
 
 ## 结果分析
@@ -254,7 +259,7 @@ print("Hello, World!")
 查看如何从初始值迭代到不动点：
 
 ```sh
-bash find-fix-point.sh -e python -v -o converge.py \
+python find-fixed-point.py -e python -v -o converge.py \
   'print("Hello, World!")'
 ```
 
@@ -275,7 +280,7 @@ s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))
 查看从初始值开始的数次迭代：
 
 ```bash
-bash find-fix-point.sh -e python -v -n 3 -o grow.py \
+python find-fixed-point.py -e python -v -n 3 -o grow.py \
   "s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))"
 ```
 
@@ -294,7 +299,7 @@ s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))
 查看从初始值开始的迭代：
 
 ```bash
-bash find-fix-point.sh -e python -v -o cycle.py \
+python find-fixed-point.py -e python -v -o cycle.py \
   "s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))"
 ```
 
@@ -307,19 +312,19 @@ bash find-fix-point.sh -e python -v -o cycle.py \
 比如，`Hello, World!` 需要 2 次达到收敛：
 
 ```sh
-bash find-fix-point.sh -e python 'Hello, World!' -v
+python find-fixed-point.py -e python 'Hello, World!' -v
 ```
 
 用 `print(...)` 包裹后，需要 3 次才能收敛：
 
 ```sh
-bash find-fix-point.sh -e python 'print("Hello, World!")' -v
+python find-fixed-point.py -e python 'print("Hello, World!")' -v
 ```
 
 用 `print(...)` 继续嵌套，需要 4 次才能收敛：
 
 ```sh
-bash find-fix-point.sh -e python 'print("print(\"Hello, World!\")")' -v
+python find-fixed-point.py -e python 'print("print(\"Hello, World!\")")' -v
 ```
 
 不过，随着嵌套深度的增加，内部转义会变得越来越复杂。
@@ -327,7 +332,7 @@ bash find-fix-point.sh -e python 'print("print(\"Hello, World!\")")' -v
 脚本 [codegen.py](codegen.py) 可以用于生成这种程序：
 
 ```sh
-python codegen.py 5 | bash find-fix-point.sh -e python -v
+python codegen.py 5 | python find-fixed-point.py -e python -v
 ```
 
 这个程序嵌套了 5 层，因此需要 7 次才能收敛。
@@ -341,5 +346,5 @@ python codegen.py 5 | bash find-fix-point.sh -e python -v
 比如生成一个嵌套 5 层的 `console.log(...)` 程序，然后用 Node.js 解释器求解不动点：
 
 ```sh
-python codegen.py 5 --template 'console.log({{}})' | bash find-fix-point.sh -e node -v
+python codegen.py 5 --template 'console.log({{}})' | python find-fixed-point.py -e node -v
 ```
