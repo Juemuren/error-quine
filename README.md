@@ -33,27 +33,42 @@ cmp file <(PYTHON_COLORS=1 python file 2>&1)
 
 使用迭代法寻找不动点。
 
-初始源代码为：
+设全体字符串组成的集合为 $\mathcal{X}$，则解释器就是从 $\mathcal{X}$ 到 $\mathcal{X}$ 的函数：
 
 ```math
-S_0
+F: \mathcal{X} \to \mathcal{X}
 ```
 
-每次迭代得到：
+取初始源代码为：
 
 ```math
-S_{n+1}=F(S_n)
+S_0 \in \mathcal{X}
 ```
 
-如果最终满足：
+每次迭代可表示为：
 
 ```math
-F(S_*)=S_*
+F(S_n)=S_{n+1}
 ```
 
-那么 $S_*$ 就是求得的不动点。
+如果某次迭代满足：
 
-如果最终不收敛，那么就需要尝试不同的初始源代码。好消息是，常见的 Python 程序几乎都会收敛，详见 [#结果分析](#结果分析)。
+```math
+S_{n+1}=S_n
+```
+
+那么 $S_n$ 就是求得的不动点。
+
+如果迭代序列 $S_0, S_1, S_2, \cdots$ 无法收敛：
+
+```math
+\forall n\in\mathbb N:
+S_{n+1}\neq S_n
+```
+
+那么就需要尝试不同的初始源代码。
+
+好消息是，常见的 Python 程序基本上都会收敛，详见 [#结果分析](#结果分析)。
 
 ## 脚本说明
 
@@ -359,3 +374,40 @@ python generate-nested-program.py 5 --template 'console.log({{}})' | python find
 ```sh
 python generate-nested-program.py 50 --template "print(open(__file__).read().partition(chr(35))[2],end='')#{{}}" --escaper cat | python find-fixed-point.py -e python -v
 ```
+
+## 寻找不动点脚本的不动点
+
+如果把 `python find-fixed-point.py -v` 整体视作一个解释器 $F^{(1)}$，那么 $F^{(1)}$ 也可以尝试寻找不动点！
+
+用于寻找和验证 $F^{(1)}$ 不动点的命令是：
+
+```sh
+level1='exec python find-fixed-point.py -v -o "$0.0" < "$0"'
+python find-fixed-point.py -e sh -a=-c -a="$level1" -o file.1 'Hello, World!'
+python verify-fixed-point.py -e sh -a=-c -a="$level1" file.1
+```
+
+初始文本是 `'Hello, World!'`，得到的不动点保存在 `file.1` 中。
+
+每次迭代调用 `sh -c "$level1" file.1`，其中 `file.1` 替换了 `$0`。所以实际运行的是 `python find-fixed-point.py -v -o file.1.0 < file.1`。
+
+`python find-fixed-point.py -v -o file.1.0 < file.1` 会开始一个新的内层迭代：从 `file.1` 读取初始文本，并在 `file.1.0` 中迭代。
+
+还可以做更邪恶的事情！寻找 $F^{(1)}$ 不动点的整个搜索过程也可以视为一个解释器 $F^{(2)}$，于是能够继续找 $F^{(2)}$ 的不动点！
+
+用于寻找和验证 $F^{(2)}$ 不动点的命令是：
+
+```sh
+level1='exec python find-fixed-point.py -v -o "$0.0" < "$0"'
+level2='exec python find-fixed-point.py -v -e sh -a=-c -a="$0" -o "$1.1" < "$1"'
+python find-fixed-point.py -e sh -a=-c -a="$level2" -a="$level1" -o file.2 'Hello, World!'
+python verify-fixed-point.py -e sh -a=-c -a="$level2" -a="$level1" file.2
+```
+
+初始文本是 `'Hello, World!'`，得到的不动点保存在 `file.2` 中。
+
+每次迭代调用 `sh -c "$level2" "$level1" file.2`，其中 `$0` 是 `$level1` 的值，`$1` 是 `file.2`。所以实际运行的是：`python find-fixed-point.py -v -e sh -a=-c -a="$level1" -o file.2.1 < file.2`。
+
+`python find-fixed-point.py -v -e sh -a=-c -a="$level1" -o file.2.1 < file.2` 会开始一个新的内层迭代：从 `file.2` 读取初始文本，在 `file.2.1` 中迭代；而内层迭代的每次迭代又会开始一个更内层的迭代，调用 `sh -c "$level1" file.2.1`，实际运行的是 `python find-fixed-point.py -v -o file.2.1.0 < file.2.1`。
+
+没错，还可以嵌套！如果把寻找 $F^{(2)}$ 不动点的整个搜索过程视为一个解释器 $F^{(3)}$，那么能够继续找 $F^{(3)}$ 的不动点！如有兴趣可自行尝试！

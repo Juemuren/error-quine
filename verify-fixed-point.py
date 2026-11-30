@@ -45,7 +45,7 @@ def main() -> int:
         print(f"--- Source: {args.file} ---", flush=True)
         show_bytes(source)
 
-        print(f"--- Interpreter: {args.interpreter} ---", flush=True)
+        print(f"--- Output: {" ".join(command)} ---", flush=True)
         run_interpreter(command, output)
         show_bytes(output)
 
