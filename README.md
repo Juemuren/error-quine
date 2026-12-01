@@ -2,17 +2,9 @@
 
 ## 背景介绍
 
-Quine 是一种特殊的计算机程序：运行结果就是源代码。
+Quine 是一种特殊的计算机程序：运行结果就是源代码。而 Error Quine 是 Quine 的一个特殊子类：程序运行时会出错，并且错误信息就是源代码。
 
-如果源码为 $S$，解释器为 $F$，那么输出就是 $F(S)$。于是构造一个 Quine 程序等价于寻找 $F$ 的不动点：
-
-```math
-F(S) = S
-```
-
-Error Quine 是 Quine 的一个特殊子类：程序运行时会出错，并且错误信息就是源代码。
-
-维基百科 <https://esolangs.org/wiki/Error_quine> 里记载了多种语言的 Error Quine 程序，比如 Python 的 Error Quine（需要把 `file.py` 替换为文件的绝对路径）：
+<https://esolangs.org/wiki/Error_quine> 里记载了多种语言的 Error Quine 程序，比如 Python 的 Error Quine（需要把 `file.py` 替换为文件的绝对路径）：
 
 ```python
   File "file.py", line 1
@@ -21,12 +13,13 @@ Error Quine 是 Quine 的一个特殊子类：程序运行时会出错，并且�
 IndentationError: unexpected indent
 ```
 
-不过，由于 Python 的错误信息在一些环境中可能包含 ANSI 控制序列，因此严格地说，上述示例的错误信息和源代码并不完全相同。
+不过，由于 Python 的错误信息在一些环境中可能包含 ANSI 控制序列，因此上述示例的错误信息和源代码并不严格地相同。
 
 本项目在 Error Quine 的基础上做了点调整：
 
-- 尽量在源代码中包含错误信息的 ANSI 控制序列，并要求错误信息和源代码逐字节完全相同
-- 不要求程序必须出错，并将标准输出和标准错误合并后作为错误信息
+- 尽量不剥离错误信息的 ANSI 控制序列，并允许源代码中包含 ANSI 控制序列
+- 不要求程序必须出错，而是将标准输出和标准错误合并，统一视为程序输出
+- 要求程序输出和源代码逐字节完全相同
 
 具体的判断标准是，下列命令返回 `0`：
 
@@ -34,32 +27,44 @@ IndentationError: unexpected indent
 cmp file <(PYTHON_COLORS=1 python file 2>&1)
 ```
 
-## 方法原理
+## 数学原理
 
-使用迭代法寻找不动点。
-
-设全体字符串组成的集合为 $\mathcal{X}$，则解释器就是从 $\mathcal{X}$ 到 $\mathcal{X}$ 的函数：
+如果所有可能的字符集合为 $\Sigma$，那么全体字符串组成的集合就是
 
 ```math
-F: \mathcal{X} \to \mathcal{X}
+\Sigma^\ast = \bigcup_{n=0}^{\infty} \Sigma^n
 ```
+
+解释器可以视为从 $\Sigma^\ast$ 到 $\Sigma^\ast$ 的函数：
+
+```math
+F: \Sigma^\ast \to \Sigma^\ast
+```
+
+如果源码为 $S \in \Sigma^\ast$，那么解释器的输出就是 $F(S) \in \Sigma^\ast$。因此 $Q$ 是 Quine 程序等价于 $Q$ 是 $F$ 的不动点：
+
+```math
+F(Q) = Q
+```
+
+构造一个 Quine 程序就是寻找解释器的一个不动点。可以使用迭代法寻找不动点。
 
 取初始源代码为：
 
 ```math
-S_0 \in \mathcal{X}
+S_0 \in \Sigma^\ast
 ```
 
 每次迭代可表示为：
 
 ```math
-F(S_n)=S_{n+1}
+F(S_n) = S_{n+1}
 ```
 
 如果某次迭代满足：
 
 ```math
-S_{n+1}=S_n
+S_{n+1} = S_n
 ```
 
 那么 $S_n$ 就是求得的不动点。
@@ -67,8 +72,7 @@ S_{n+1}=S_n
 如果迭代序列 $S_0, S_1, S_2, \cdots$ 无法收敛：
 
 ```math
-\forall n\in\mathbb N:
-S_{n+1}\neq S_n
+\forall n \in \mathbb{N}: S_{n+1} \neq S_n
 ```
 
 那么就需要尝试不同的初始源代码。
@@ -76,8 +80,6 @@ S_{n+1}\neq S_n
 好消息是，对于 Python，几乎所有字符串都会收敛，详见 [#结果分析](#结果分析)。
 
 ## 脚本说明
-
-项目提供 Python 脚本用于 [#寻找不动点](#寻找不动点) 和 [#验证不动点](#验证不动点)。
 
 需要 Python 3.11 或更新的版本。
 
@@ -128,7 +130,7 @@ python verify-fixed-point.py -e python
 
 ### 统计不动点
 
-脚本 [sample-fixed-points.py](sample-fixed-points.py) 会生成随机字符串，然后寻找其不动点，最后统计收敛情况：
+脚本 [sample-fixed-points.py](sample-fixed-points.py) 会生成一批随机字符串，然后寻找其不动点，最后统计收敛情况：
 
 - 分为找到不动点（`fixed_point`）、检测到循环（`cycle`）和达到迭代上限（`max_iterations`）三种情况
 - 会计算每种情况的数量和比例，以及找到不动点时需要的迭代次数的分布
