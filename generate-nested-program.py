@@ -1,3 +1,8 @@
+#!/usr/bin/env python3
+"""
+Generate a nested program from a template.
+"""
+
 import argparse
 import json
 import subprocess
@@ -49,7 +54,7 @@ class Args(argparse.Namespace):
 
 def parse_args() -> Args:
     parser = argparse.ArgumentParser(
-        description="Generate a nested program from a template.",
+        description=__doc__,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(

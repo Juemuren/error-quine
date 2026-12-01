@@ -24,7 +24,7 @@ class InterpreterArgs(argparse.Namespace):
     interpreter_args: list[str]
 
 
-def interpreter_parser(description: str) -> argparse.ArgumentParser:
+def basic_parser(description: str | None) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=description,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
@@ -58,6 +58,7 @@ def run_interpreter(
     subprocess.run(
         command,
         env=INTERPRETER_ENV,
+        cwd=cwd,
         stdout=output,
         stderr=subprocess.STDOUT,
         check=False,

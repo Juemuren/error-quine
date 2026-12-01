@@ -1,3 +1,8 @@
+#!/usr/bin/env python3
+"""
+Find a source file whose interpreter output matches its bytes.
+"""
+
 import os
 import shutil
 import sys
@@ -7,9 +12,9 @@ from tempfile import TemporaryFile
 from utils import (
     DEFAULT_FILE,
     InterpreterArgs,
+    basic_parser,
     copy_from_start,
     find_fixed_point,
-    interpreter_parser,
     run_main,
 )
 
@@ -22,9 +27,7 @@ class Args(InterpreterArgs):
 
 
 def parse_args() -> Args:
-    parser = interpreter_parser(
-        "Find a source file whose interpreter output matches its bytes."
-    )
+    parser = basic_parser(__doc__)
     parser.add_argument(
         "code",
         nargs="?",

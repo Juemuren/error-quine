@@ -137,6 +137,7 @@ python verify-fixed-point.py -e python
 
 ```sh
 python sample-fixed-points.py -s 42 -l 16 -n 100 --csv results.csv
+uv run --script sample-fixed-points.py -s 42 -n 100 --plot summary.png
 ```
 
 参数说明：
@@ -150,6 +151,7 @@ python sample-fixed-points.py -s 42 -l 16 -n 100 --csv results.csv
 - `-m, --max-iterations N` 指定每个样本的迭代次数上限，默认为 `100`
 - `-v, --verbose` 显示每个样本的信息，默认关闭。输出信息中包含每个样本的编号、初始字符串、收敛状态和迭代次数
 - `--csv FILE` 指定保存逐样本结果的 CSV 文件，省略时不保存结果。CSV 中每行记录种子、样本编号、初始字符串、收敛情况和迭代次数，已有的 CSV 文件会被覆盖
+- `--plot FILE` 指定保存结果柱状图的 SVG 或 PNG 文件，省略时不保存图片。绘图功能需要使用 `uv run --script` 运行。收敛状态占比和固定点迭代次数占比保存到同一张图片里，已有的图片文件会被覆盖
 
 ## 程序示例
 
@@ -332,6 +334,10 @@ python sample-fixed-points.py -s 42 -l 16 -n 100 -v
 - 5 次：`6` 个，占比 `6.00%`
 
 逐样本结果已保存在 [python.csv](examples/python.csv) 中。
+
+收敛情况占比和迭代次数占比的柱状图为：
+
+![python.png](examples/python.png)
 
 ### 不重复变化
 

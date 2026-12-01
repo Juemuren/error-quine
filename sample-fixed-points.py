@@ -1,18 +1,44 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["matplotlib"]
+#
+# [tool.ty.environment]
+# extra-paths = ["."]
+# ///
+"""
+Sample random strings and measure convergence.
+"""
+
 import csv
 import random
 import string
-from collections import Counter
-from collections.abc import Iterable
+from collections import Counter, deque
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
 
 from utils import (
     DEFAULT_FILE,
     InterpreterArgs,
+    basic_parser,
     find_fixed_point,
-    interpreter_parser,
     run_main,
 )
+
+STATUSES = (
+    "fixed_point",
+    "cycle",
+    "max_iterations",
+)
+CSV_ROWS = [
+    "seed",
+    "sample",
+    "initial_string",
+    "status",
+    "iterations",
+]
+FIGURE_SIZE = (10, 4)
 
 
 class Args(InterpreterArgs):
@@ -23,12 +49,11 @@ class Args(InterpreterArgs):
     seed: int | None
     max_iterations: int
     csv: Path | None
+    plot: Path | None
 
 
 def parse_args() -> Args:
-    parser = interpreter_parser(
-        "Sample random strings and measure convergence.",
-    )
+    parser = basic_parser(__doc__)
     parser.add_argument(
         "-s",
         "--seed",
@@ -74,6 +99,12 @@ def parse_args() -> Args:
         metavar="FILE",
         help="write per-sample results",
     )
+    parser.add_argument(
+        "--plot",
+        type=Path,
+        metavar="FILE",
+        help="save convergence and iteration charts",
+    )
     args = Args()
     parser.parse_args(namespace=args)
 
@@ -86,23 +117,13 @@ def parse_args() -> Args:
     return args
 
 
-def write_csv(
-    path: Path, seed: int, results: Iterable[tuple[int, str, str, int]]
-) -> None:
-    with path.open("w", encoding="utf-8", newline="") as report:
-        writer = csv.writer(report)
-        writer.writerow(["seed", "sample", "initial_string", "status", "iterations"])
-        writer.writerows((seed, *result) for result in results)
-
-
-def main() -> int:
-    args = parse_args()
-    seed = args.seed if args.seed is not None else random.SystemRandom().getrandbits(64)
+def sample_results(
+    args: Args,
+    seed: int,
+    counts: Counter[str],
+    fixed_point_iterations: Counter[int],
+) -> Iterator[tuple[int, str, str, int]]:
     rng = random.Random(seed)
-
-    counts = Counter()
-    fixed_point_iterations = Counter()
-    csv_results = []
 
     with TemporaryDirectory() as directory, TemporaryFile() as output:
         path = Path(directory).absolute() / DEFAULT_FILE
@@ -122,23 +143,138 @@ def main() -> int:
             counts[result.status] += 1
             if result.status == "fixed_point":
                 fixed_point_iterations[result.iterations] += 1
-            if args.csv is not None:
-                csv_results.append((sample, initial, result.status, result.iterations))
+            yield sample, initial, result.status, result.iterations
 
-    if args.csv is not None:
-        write_csv(args.csv, seed, csv_results)
 
+def print_summary(
+    seed: int,
+    samples: int,
+    counts: Counter[str],
+    fixed_point_iterations: Counter[int],
+) -> None:
     print(f"Seed: {seed}")
-    print(f"Samples: {args.samples}")
+    print(f"Samples: {samples}")
     print("Convergence status:")
-    for status in ("fixed_point", "cycle", "max_iterations"):
+    for status in STATUSES:
         count = counts[status]
-        print(f"  {status}: {count} ({count / args.samples:.2%})")
+        print(f"  {status}: {count} ({count / samples:.2%})")
     fixed_point_count = counts["fixed_point"]
     if fixed_point_count > 0:
         print("Fixed point iterations:")
         for iterations, count in sorted(fixed_point_iterations.items()):
             print(f"  {iterations}={count} ({count / fixed_point_count:.2%})")
+
+
+def plot_summary(
+    path: Path,
+    samples: int,
+    counts: Counter[str],
+    fixed_point_iterations: Counter[int],
+) -> None:
+    from matplotlib import pyplot as plt
+    from matplotlib.ticker import MaxNLocator, PercentFormatter
+
+    fig, (status_ax, iterations_ax) = plt.subplots(
+        ncols=2,
+        figsize=FIGURE_SIZE,
+        layout="constrained",
+    )
+    try:
+        shares = [counts[status] / samples for status in STATUSES]
+        status_ax.bar_label(
+            status_ax.bar(STATUSES, shares),
+            labels=[f"{share:.1%}" for share in shares],
+        )
+        status_ax.set(
+            title="Convergence status",
+            ylabel="Share of samples",
+            ylim=(0, 1.1),
+        )
+        status_ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))
+
+        iterations_ax.set(
+            title="Fixed point iterations",
+            xlabel="Iterations",
+            ylabel="Share of fixed-point samples",
+            ylim=(0, 1.1),
+        )
+        if fixed_point_iterations:
+            iterations = sorted(fixed_point_iterations)
+            fixed_point_count = counts["fixed_point"]
+            shares = [fixed_point_iterations[i] / fixed_point_count for i in iterations]
+            iterations_ax.bar_label(
+                iterations_ax.bar(iterations, shares),
+                labels=[f"{share:.1%}" for share in shares],
+            )
+            iterations_ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))
+            iterations_ax.set_xlim(iterations[0] - 1, iterations[-1] + 1)
+            iterations_ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        else:
+            iterations_ax.set_axis_off()
+            iterations_ax.text(
+                0.5,
+                0.5,
+                "No fixed points",
+                ha="center",
+                va="center",
+                transform=iterations_ax.transAxes,
+            )
+        fig.savefig(path)
+    finally:
+        plt.close(fig)
+
+
+def write_csv(
+    path: Path,
+    seed: int,
+    results: Iterable[tuple[int, str, str, int]],
+) -> None:
+    with path.open("w", encoding="utf-8", newline="") as report:
+        writer = csv.writer(report)
+        writer.writerow(CSV_ROWS)
+        writer.writerows((seed, *result) for result in results)
+
+
+def main() -> int:
+    args = parse_args()
+    seed = args.seed if args.seed is not None else random.SystemRandom().getrandbits(64)
+
+    counts: Counter[str] = Counter()
+    fixed_point_iterations: Counter[int] = Counter()
+    results = sample_results(
+        args,
+        seed,
+        counts,
+        fixed_point_iterations,
+    )
+
+    if args.csv is not None:
+        print(f"Saving {args.csv}")
+        write_csv(
+            args.csv,
+            seed,
+            list(results),
+        )
+    else:
+        deque(results, maxlen=0)
+
+    if args.plot is not None:
+        print(f"Saving {args.plot}")
+        plot_summary(
+            args.plot,
+            args.samples,
+            counts,
+            fixed_point_iterations,
+        )
+
+    print("--- Summary ---")
+    print_summary(
+        seed,
+        args.samples,
+        counts,
+        fixed_point_iterations,
+    )
+
     return 0
 
 

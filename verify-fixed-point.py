@@ -1,3 +1,8 @@
+#!/usr/bin/env python3
+"""
+Check whether a source file matches its interpreter output.
+"""
+
 import shutil
 from pathlib import Path
 from tempfile import TemporaryFile
@@ -5,8 +10,8 @@ from tempfile import TemporaryFile
 from utils import (
     DEFAULT_FILE,
     InterpreterArgs,
+    basic_parser,
     identical,
-    interpreter_parser,
     run_interpreter,
     run_main,
     show_bytes,
@@ -18,9 +23,7 @@ class Args(InterpreterArgs):
 
 
 def parse_args() -> Args:
-    parser = interpreter_parser(
-        "Check whether a source file matches its interpreter output."
-    )
+    parser = basic_parser(__doc__)
     parser.add_argument(
         "file",
         nargs="?",
