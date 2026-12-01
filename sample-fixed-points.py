@@ -13,8 +13,8 @@ Sample random strings and measure convergence.
 import csv
 import random
 import string
-from collections import Counter, deque
-from collections.abc import Iterable, Iterator
+from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
 
@@ -120,18 +120,27 @@ def parse_args() -> Args:
 def sample_results(
     args: Args,
     seed: int,
-    counts: Counter[str],
-    fixed_point_iterations: Counter[int],
-) -> Iterator[tuple[int, str, str, int]]:
+) -> list[tuple[int, str, str, int]]:
+    results: list[tuple[int, str, str, int]] = []
     rng = random.Random(seed)
 
     with TemporaryDirectory() as directory, TemporaryFile() as output:
         path = Path(directory).absolute() / DEFAULT_FILE
-        command = [args.interpreter, *args.interpreter_args, str(path)]
+        command = [
+            args.interpreter,
+            *args.interpreter_args,
+            str(path),
+        ]
+
         for sample in range(1, args.samples + 1):
             initial = "".join(rng.choices(args.alphabet, k=args.length))
             path.write_text(initial, encoding="utf-8", newline="")
-            result = find_fixed_point(command, path, output, args.max_iterations)
+            result = find_fixed_point(
+                command,
+                path,
+                output,
+                args.max_iterations,
+            )
 
             if args.verbose:
                 print(
@@ -140,10 +149,16 @@ def sample_results(
                     flush=True,
                 )
 
-            counts[result.status] += 1
-            if result.status == "fixed_point":
-                fixed_point_iterations[result.iterations] += 1
-            yield sample, initial, result.status, result.iterations
+            results.append(
+                (
+                    sample,
+                    initial,
+                    result.status,
+                    result.iterations,
+                )
+            )
+
+    return results
 
 
 def print_summary(
@@ -239,26 +254,25 @@ def main() -> int:
     args = parse_args()
     seed = args.seed if args.seed is not None else random.SystemRandom().getrandbits(64)
 
-    counts: Counter[str] = Counter()
-    fixed_point_iterations: Counter[int] = Counter()
-    results = sample_results(
-        args,
-        seed,
-        counts,
-        fixed_point_iterations,
+    results = sample_results(args, seed)
+
+    counts = Counter(status for _, _, status, _ in results)
+    fixed_point_iterations = Counter(
+        iterations for _, _, status, iterations in results if status == "fixed_point"
     )
 
     if args.csv is not None:
+        print("--- CSV ---")
         print(f"Saving {args.csv}")
         write_csv(
             args.csv,
             seed,
-            list(results),
+            results,
         )
-    else:
-        deque(results, maxlen=0)
+        print(f"Saved {args.csv}")
 
     if args.plot is not None:
+        print("--- Plot ---")
         print(f"Saving {args.plot}")
         plot_summary(
             args.plot,
@@ -266,6 +280,7 @@ def main() -> int:
             counts,
             fixed_point_iterations,
         )
+        print(f"Saved {args.plot}")
 
     print("--- Summary ---")
     print_summary(
