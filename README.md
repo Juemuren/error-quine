@@ -73,7 +73,7 @@ S_{n+1}\neq S_n
 
 那么就需要尝试不同的初始源代码。
 
-好消息是，常见的 Python 程序基本上都会收敛，详见 [#结果分析](#结果分析)。
+好消息是，对于 Python，几乎所有字符串都会收敛，详见 [#结果分析](#结果分析)。
 
 ## 脚本说明
 
@@ -83,7 +83,7 @@ S_{n+1}\neq S_n
 
 ### 寻找不动点
 
-脚本从初始代码开始迭代，每轮运行一次解释器，把输出和错误合并后与当前代码逐字节比较：
+脚本 [find-fixed-point.py](find-fixed-point.py) 从初始代码开始迭代，每轮运行一次解释器，把输出和错误合并后与当前代码逐字节比较：
 
 - 相同，则找到不动点，返回 `0`
 - 不同，则用合并后的结果替换源码，然后判断：
@@ -109,7 +109,7 @@ cat find-fixed-point.py | python find-fixed-point.py -e python -v
 
 ### 验证不动点
 
-脚本会先读取源码，然后运行解释器，再把输出和错误合并后与源码逐字节比较：
+脚本 [verify-fixed-point.py](verify-fixed-point.py) 会先读取源码，然后运行解释器，再把输出和错误合并后与源码逐字节比较：
 
 - 相同则输出 `Yes`，返回 `0`
 - 不相同则输出 `No`，返回 `1`
@@ -123,8 +123,33 @@ python verify-fixed-point.py -e python
 参数说明：
 
 - 位置参数 `FILE` 指定要验证的文件路径，默认为 `file`
-- `-e, --interpreter COMMAND` 指定解释器，默认为 `python`
-- `-a, --interpreter-arg ARG` 传入一个解释器参数，可重复使用。参数会按给定顺序放在解释器之后。以 `-` 开头的参数用 `-a=ARG` 或 `--interpreter-arg=ARG` 传入
+- `-e, --interpreter COMMAND` 与 [#寻找不动点] 中的同名参数行为相同
+- `-a, --interpreter-arg ARG` 与 [#寻找不动点] 中的同名参数行为相同
+
+### 统计不动点
+
+脚本 [sample-fixed-points.py](sample-fixed-points.py) 会生成随机字符串，然后寻找其不动点，最后统计收敛情况：
+
+- 分为找到不动点（`fixed_point`）、检测到循环（`cycle`）和达到迭代上限（`max_iterations`）三种情况
+- 会计算每种情况的数量和比例，以及找到不动点时需要的迭代次数的分布
+
+运行示例：
+
+```sh
+python sample-fixed-points.py -s 42 -l 16 -n 100 --csv results.csv
+```
+
+参数说明：
+
+- `-e, --interpreter COMMAND` 与 [#寻找不动点] 中的同名参数行为相同
+- `-a, --interpreter-arg ARG` 与 [#寻找不动点] 中的同名参数行为相同
+- `-s, --seed SEED` 指定整数作为随机种子，省略时会随机生成
+- `-c, --alphabet ALPHABET` 指定抽样字符集合，默认为英文字母、数字、英文标点和空格
+- `-l, --length N` 指定每个样本的字符串长度，默认为 `16`
+- `-n, --samples N` 指定样本数量，默认为 `100`
+- `-m, --max-iterations N` 指定每个样本的迭代次数上限，默认为 `100`
+- `-v, --verbose` 显示每个样本的信息，默认关闭。输出信息中包含每个样本的编号、初始字符串、收敛状态和迭代次数
+- `--csv FILE` 指定保存逐样本结果的 CSV 文件，省略时不保存结果。CSV 中每行记录种子、样本编号、初始字符串、收敛情况和迭代次数，已有的 CSV 文件会被覆盖
 
 ## 程序示例
 
@@ -288,6 +313,26 @@ python find-fixed-point.py -e python -v 'print("Hello, World!")'
 3. 第三次迭代把错误信息作为程序运行，得到新的错误信息
 4. 第四次迭代把新的错误信息作为程序运行，此时输出的错误信息和作为程序的错误信息相同，因此找到了不动点
 
+统计随机字符串的收敛情况：
+
+```sh
+python sample-fixed-points.py -s 42 -l 16 -n 100 -v
+```
+
+最终的收敛情况是：
+
+- 找到不动点：`100` 个，占比 `100%`
+- 检测到循环：`0` 个，占比 `0.00%`
+- 达到迭代次数上限：`0` 个，占比 `0.00%`
+
+而找到不动点时，迭代次数的分布为：
+
+- 2 次：`1` 个，占比 `1.00%`
+- 3 次：`93` 个，占比 `93.00%`
+- 5 次：`6` 个，占比 `6.00%`
+
+逐样本结果已保存在 [python.csv](examples/python.csv) 中。
+
 ### 不重复变化
 
 如果程序每次输出都不相同，那么就无法收敛到不动点。
@@ -295,7 +340,9 @@ python find-fixed-point.py -e python -v 'print("Hello, World!")'
 比如下面的程序，每次都会给字符串 `x` 追加一个 `a`：
 
 ```python
-s='s=%r;x=%r;print(s%%(s,x+chr(97)))';x='';print(s%(s,x+chr(97)))
+s = "s=%r;x=%r;print(s%%(s,x+chr(97)))"
+x = ""
+print(s % (s, x + chr(97)))
 ```
 
 查看从初始值开始的数次迭代：
@@ -313,7 +360,9 @@ python find-fixed-point.py -e python -v -n 3 "s='s=%r;x=%r;print(s%%(s,x+chr(97)
 比如下面的程序，每次都会把其中的 `n` 替换为 `1-n`：
 
 ```python
-s='s=%r;n=%d;print(s%%(s,1-n))';n=0;print(s%(s,1-n))
+s = "s=%r;n=%d;print(s%%(s,1-n))"
+n = 0
+print(s % (s, 1 - n))
 ```
 
 查看从初始值开始的迭代：

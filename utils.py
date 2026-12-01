@@ -1,11 +1,14 @@
 import argparse
+import hashlib
 import os
 import shutil
 import subprocess
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass
+from io import BufferedRandom, BufferedReader
 from pathlib import Path
-from typing import BinaryIO, NoReturn
+from typing import BinaryIO, Literal, NoReturn
 
 DEFAULT_FILE = "file"
 DEFAULT_INTERPRETER = "python"
@@ -46,7 +49,12 @@ def interpreter_parser(description: str) -> argparse.ArgumentParser:
     return parser
 
 
-def run_interpreter(command: list[str], output: BinaryIO) -> None:
+def run_interpreter(
+    command: list[str],
+    output: BinaryIO,
+    *,
+    cwd: Path | None = None,
+) -> None:
     subprocess.run(
         command,
         env=INTERPRETER_ENV,
@@ -73,6 +81,58 @@ def identical(source: BinaryIO, output: BinaryIO) -> bool:
         if chunk != output.read(len(chunk)):
             return False
     return output.read(1) == b""
+
+
+@dataclass(frozen=True)
+class SearchResult:
+    status: Literal["fixed_point", "cycle", "max_iterations"]
+    iterations: int
+
+
+def fingerprint(source: BufferedReader | BufferedRandom) -> bytes:
+    source.seek(0)
+    return hashlib.file_digest(source, "sha256").digest()
+
+
+def replace_and_fingerprint(path: Path, data: BinaryIO) -> bytes:
+    with path.open("w+b") as source:
+        copy_from_start(data, source)
+        return fingerprint(source)
+
+
+def matches_source(path: Path, output: BinaryIO) -> bool:
+    with path.open("rb") as source:
+        return identical(source, output)
+
+
+def find_fixed_point(
+    command: list[str],
+    path: Path,
+    output: BinaryIO,
+    limit: int,
+    verbose: bool = False,
+) -> SearchResult:
+    with path.open("rb") as source:
+        seen = {fingerprint(source)}
+
+    for iteration in range(1, limit + 1):
+        output.seek(0)
+        output.truncate()
+        run_interpreter(command, output)
+
+        if verbose:
+            print(f"--- Iteration {iteration} ---", flush=True)
+            show_bytes(output)
+
+        if matches_source(path, output):
+            return SearchResult("fixed_point", iteration)
+
+        digest = replace_and_fingerprint(path, output)
+        if digest in seen:
+            return SearchResult("cycle", iteration)
+        seen.add(digest)
+
+    return SearchResult("max_iterations", limit)
 
 
 def run_main(main: Callable[[], int]) -> NoReturn:
